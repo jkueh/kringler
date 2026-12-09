@@ -8,7 +8,8 @@ import (
 	"text/template"
 )
 
-// Generate messages for all givers using the specified template.
+// CreateMessagesForGivers renders one message per assignment into an existing
+// output directory. Each file is named after its giver, with a .txt extension.
 func (k *Kringler) CreateMessagesForGivers(
 	templateFilePath string, // The path to the template file
 	outputDir string, // The directory where the output files will be saved
@@ -18,7 +19,8 @@ func (k *Kringler) CreateMessagesForGivers(
 	}
 }
 
-// Writes a message to the giver using the specified template.
+// CreateMessageWithTemplate renders one assignment to <Giver>.txt in the
+// existing output directory.
 func (k *Kringler) CreateMessageWithTemplate(
 	assignment KringlerAssignment, // The assignment to use in the template
 	templateFilePath string, // The path to the template file
