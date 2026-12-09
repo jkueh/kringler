@@ -2,8 +2,8 @@ package kringler
 
 import "log"
 
-// CreateAssignments creates the assignments for the kringlers, by assigning each kringler to the next kringler in the
-// list.
+// CreateLinearAssignments assigns each participant to the next in the list.
+// The last participant gives to the first.
 //
 // Calling this function before the list has been shuffled will result in a predictable list of assignments.
 func (k *Kringler) CreateLinearAssignments() []KringlerAssignment {

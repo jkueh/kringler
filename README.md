@@ -7,56 +7,27 @@ now with tests!
 
 ## Usage
 
-### Initialising
+Install the package from your Go module.
 
-```go
-
-// Initialise empty kringler instance to add stuff to later
-k := kringler.New()
-
-// Initialise a kringler instance using a predefined list
-k := kringler.NewFromList([]string{
-  "Foo",
-  "Bar",
-})
-
-// Initialise a kringler instance using a file, with each Kringler on a new line, e.g.
-//   Foo
-//   Bar
-k := kringler.NewFromFile(path.Join("data", "kringlers.txt"))
+```sh
+go get github.com/jkueh/kringler
 ```
 
-### Shuffling
+Put the participants in `data/kringlers.txt`, with one distinct name per line.
 
-This step is optional if you already have a predefined list you want to work with.
-
-```go
-k.ShuffleKringlers()
-log.Println(k.Kringlers)
-
-// If you want a copy of the list, assign it to a variable
-shuffledKringlers := k.ShuffleKringlers()
+```text
+Foo
+Bar
+Baz
 ```
 
-### Creating Assignments
+You can also pass the names to `kringler.NewFromList` or start with
+`kringler.New` and add them with `AddKringler`.
 
-This will create a unique slice of exclusive Giver and Receiver properties.
-
-```go
-k.CreateLinearAssignments()
-log.Println(k.Assignments)
-
-// If you want a copy of the list, assign it to a variable
-assignments := k.CreateLinearAssignments()
-```
-
-### Using Assignments
-
-```go
-for _, assignment := range k.Assignments {
-  fmt.Printf("%s -> %s", assignment.Giver, assignment.Receiver)
-}
-```
+`CreateLinearAssignments` makes one loop through the list. Each person gives
+to the next person, and the last person gives to the first. Use
+`ShuffleKringlers` before making assignments to randomize the order. Skip
+the shuffle when you want to keep a predefined order.
 
 ### Generating Messages
 
@@ -91,8 +62,41 @@ _(Jordan)_
 
 Pro-tip: Run your message through a spell checker - Don't be like me, sending out messages with the same typo.
 
+Save the following as `main.go` and run `go run .` from the module directory.
+`CreateMessagesForGivers` writes one file per assignment in the form
+`messages/<Giver>.txt`. The library expects the output directory to exist.
+
 ```go
-k := kringler.NewFromList([]string{"Foo", "Bar", "Baz"})
-k.ShuffleKringlers()
-k.CreateMessageWithTemplate(assignment, path.Join("data", "template.txt"), "messages")
+package main
+
+import (
+	"log"
+	"os"
+	"path/filepath"
+
+	"github.com/jkueh/kringler"
+)
+
+func main() {
+	k := kringler.NewFromFile(filepath.Join("data", "kringlers.txt"))
+	k.ShuffleKringlers()
+	k.CreateLinearAssignments()
+
+	outputDir := "messages"
+	if err := os.MkdirAll(outputDir, 0o755); err != nil {
+		log.Fatal(err)
+	}
+	templatePath := filepath.Join("data", "template.txt")
+	k.CreateMessagesForGivers(templatePath, outputDir)
+}
+```
+
+To handle assignments individually, replace the last call with a loop.
+Use a condition on `assignment.Giver` if you only want to write certain
+messages.
+
+```go
+for _, assignment := range k.Assignments {
+	k.CreateMessageWithTemplate(assignment, templatePath, outputDir)
+}
 ```
