@@ -1,10 +1,9 @@
 package kringler
 
 import (
-	"fmt"
 	"log"
 	"os"
-	"path"
+	"path/filepath"
 	"text/template"
 )
 
@@ -29,14 +28,13 @@ func (k *Kringler) CreateMessageWithTemplate(
 		log.Fatalln("An error occurred while reading the template file:", err)
 	}
 
-	file, err := os.Create(
-		path.Join(outputDir, fmt.Sprintf("%s.txt", assignment.Giver)),
-	)
-
-	err = tmpl.Execute(file, assignment)
+	file, err := os.Create(filepath.Join(outputDir, assignment.Giver+".txt"))
 	if err != nil {
+		log.Fatalln("An error occurred while creating the message file:", err)
+	}
+	defer file.Close()
+
+	if err := tmpl.Execute(file, assignment); err != nil {
 		log.Fatalln("An error occurred while writing the message:", err)
 	}
-
-	file.Close()
 }
