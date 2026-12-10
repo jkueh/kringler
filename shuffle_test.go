@@ -1,37 +1,21 @@
 package kringler
 
 import (
-	"reflect"
 	"slices"
 	"testing"
 )
 
-func TestShuffle(t *testing.T) {
-	kringler := NewFromList(KringlersList)
+func TestShuffleChangesOrder(t *testing.T) {
+	original := []string{"Alice", "Bob", "Carol", "Dave", "Eve", "Frank", "Grace", "Heidi", "Ivan"}
+	kringler := NewFromList(slices.Clone(original))
 
-	// Note to self: Setting this too high will increase the likelihood of a false positive
-	//
-	// Setting it too low will also increase the likelihood of a false positive
-	numberOfShuffles := 5
-
-	shuffledSlices := make([][]string, numberOfShuffles)
-
-	for index := range numberOfShuffles {
-		shuffledSlices[index] = kringler.ShuffleKringlers()
-	}
-
-	// Go through the shuffled slices and make sure each one is unique
-	for index, slice := range shuffledSlices {
-		t.Log("Shuffle:\t", index, "\t", slice)
-		for innerIndex, innerSlice := range shuffledSlices {
-			if index == innerIndex {
-				continue
-			}
-			if reflect.DeepEqual(slice, innerSlice) {
-				t.Error("ShuffleKringlers() is potentially not shuffling the kringlers list")
-			}
+	// The original order is a valid result, and it may occur more than once.
+	for range 100 {
+		if !slices.Equal(kringler.ShuffleKringlers(), original) {
+			return
 		}
 	}
+	t.Fatal("ShuffleKringlers() kept the original order in all 100 attempts")
 }
 
 func TestShuffleIsPermutation(t *testing.T) {
@@ -39,6 +23,9 @@ func TestShuffleIsPermutation(t *testing.T) {
 	kringler := NewFromList(slices.Clone(input))
 
 	shuffled := kringler.ShuffleKringlers()
+	if !slices.Equal(shuffled, kringler.Kringlers) {
+		t.Fatalf("ShuffleKringlers() returned %v, but the stored order is %v", shuffled, kringler.Kringlers)
+	}
 
 	want := slices.Clone(input)
 	got := slices.Clone(shuffled)
