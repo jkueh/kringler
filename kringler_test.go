@@ -65,7 +65,7 @@ func TestAddKringlerDoesNotWriteToCallerBackingArray(t *testing.T) {
 
 func TestSetKringlersClearsAssignments(t *testing.T) {
 	k := NewFromList(newTestList())
-	k.CreateLinearAssignments()
+	mustCreateLinearAssignments(t, k)
 	if len(k.Assignments) == 0 {
 		t.Fatal("expected assignments to be created")
 	}

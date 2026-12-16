@@ -1,6 +1,8 @@
 package kringler
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -35,7 +37,9 @@ func TestCreateMessageWithTemplate(t *testing.T) {
 	outputDir := t.TempDir()
 
 	k := New()
-	k.CreateMessageWithTemplate(KringlerAssignment{Giver: "A", Receiver: "B"}, templatePath, outputDir)
+	if err := k.CreateMessageWithTemplate(KringlerAssignment{Giver: "A", Receiver: "B"}, templatePath, outputDir); err != nil {
+		t.Fatalf("CreateMessageWithTemplate() returned an error: %v", err)
+	}
 
 	assertFileContents(t, filepath.Join(outputDir, "A.txt"), "Hi A, buy for B")
 }
@@ -45,8 +49,10 @@ func TestCreateMessagesForGivers(t *testing.T) {
 	outputDir := t.TempDir()
 
 	k := NewFromList([]string{"Alice", "Bob", "Carol"})
-	k.CreateLinearAssignments()
-	k.CreateMessagesForGivers(templatePath, outputDir)
+	mustCreateLinearAssignments(t, k)
+	if err := k.CreateMessagesForGivers(templatePath, outputDir); err != nil {
+		t.Fatalf("CreateMessagesForGivers() returned an error: %v", err)
+	}
 
 	want := map[string]string{
 		"Alice.txt": "Hi Alice, buy for Bob",
@@ -63,5 +69,55 @@ func TestCreateMessagesForGivers(t *testing.T) {
 	}
 	if len(entries) != len(want) {
 		t.Errorf("expected %d files in output dir, got %d", len(want), len(entries))
+	}
+}
+
+func TestCreateMessageWithTemplateErrors(t *testing.T) {
+	assignment := KringlerAssignment{Giver: "A", Receiver: "B"}
+
+	t.Run("missing template file", func(t *testing.T) {
+		err := New().CreateMessageWithTemplate(assignment, filepath.Join(t.TempDir(), "missing.txt"), t.TempDir())
+		if !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("err = %v, want an error wrapping fs.ErrNotExist", err)
+		}
+	})
+
+	t.Run("template parse error", func(t *testing.T) {
+		templatePath := filepath.Join(t.TempDir(), "template.txt")
+		if err := os.WriteFile(templatePath, []byte("Hi {{ .Giver "), 0o644); err != nil {
+			t.Fatalf("writing template file: %v", err)
+		}
+		if err := New().CreateMessageWithTemplate(assignment, templatePath, t.TempDir()); err == nil {
+			t.Error("expected an error for an unparseable template, got nil")
+		}
+	})
+
+	t.Run("template execution error", func(t *testing.T) {
+		templatePath := filepath.Join(t.TempDir(), "template.txt")
+		if err := os.WriteFile(templatePath, []byte("Hi {{ .NoSuchField }}"), 0o644); err != nil {
+			t.Fatalf("writing template file: %v", err)
+		}
+		if err := New().CreateMessageWithTemplate(assignment, templatePath, t.TempDir()); err == nil {
+			t.Error("expected an error for a template referencing a missing field, got nil")
+		}
+	})
+
+	t.Run("unwritable output dir", func(t *testing.T) {
+		templatePath := writeTestTemplate(t, t.TempDir())
+		outputDir := filepath.Join(t.TempDir(), "missing")
+		err := New().CreateMessageWithTemplate(assignment, templatePath, outputDir)
+		if !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("err = %v, want an error wrapping fs.ErrNotExist", err)
+		}
+	})
+}
+
+func TestCreateMessagesForGiversReturnsError(t *testing.T) {
+	k := NewFromList([]string{"Alice", "Bob"})
+	mustCreateLinearAssignments(t, k)
+
+	err := k.CreateMessagesForGivers(filepath.Join(t.TempDir(), "missing.txt"), t.TempDir())
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("err = %v, want an error wrapping fs.ErrNotExist", err)
 	}
 }
