@@ -7,6 +7,12 @@ now with tests!
 
 ## Usage
 
+```go
+import "github.com/jkueh/kringler/v2"
+```
+
+Functions that can fail return an `error` rather than exiting your program, so you can decide how to handle it.
+
 ### Initialising
 
 ```go
@@ -23,7 +29,10 @@ k := kringler.NewFromList([]string{
 // Initialise a kringler instance using a file, with each Kringler on a new line, e.g.
 //   Foo
 //   Bar
-k := kringler.NewFromFile(path.Join("data", "kringlers.txt"))
+k, err := kringler.NewFromFile(path.Join("data", "kringlers.txt"))
+if err != nil {
+  log.Fatalln(err)
+}
 ```
 
 ### Shuffling
@@ -40,14 +49,20 @@ shuffledKringlers := k.ShuffleKringlers()
 
 ### Creating Assignments
 
-This will create a unique slice of exclusive Giver and Receiver properties.
+This will create a unique slice of exclusive Giver and Receiver properties. It returns an error if anyone would be
+assigned to themselves (for example, a list with only one kringler).
 
 ```go
-k.CreateLinearAssignments()
+if _, err := k.CreateLinearAssignments(); err != nil {
+  log.Fatalln(err)
+}
 log.Println(k.Assignments)
 
 // If you want a copy of the list, assign it to a variable
-assignments := k.CreateLinearAssignments()
+assignments, err := k.CreateLinearAssignments()
+if err != nil {
+  log.Fatalln(err)
+}
 ```
 
 ### Using Assignments
@@ -94,5 +109,7 @@ Pro-tip: Run your message through a spell checker - Don't be like me, sending ou
 ```go
 k := kringler.NewFromList([]string{"Foo", "Bar", "Baz"})
 k.ShuffleKringlers()
-k.CreateMessageWithTemplate(assignment, path.Join("data", "template.txt"), "messages")
+if err := k.CreateMessageWithTemplate(assignment, path.Join("data", "template.txt"), "messages"); err != nil {
+  log.Fatalln(err)
+}
 ```
