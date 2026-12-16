@@ -1,6 +1,8 @@
 package kringler
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -20,11 +22,39 @@ func TestReadKringlersFromFile(t *testing.T) {
 			if err := os.WriteFile(file, []byte(tt.input), 0600); err != nil {
 				t.Fatal(err)
 			}
-			got := NewFromFile(file).Kringlers
+			k, err := NewFromFile(file)
+			if err != nil {
+				t.Fatalf("NewFromFile() returned an error: %v", err)
+			}
+			got := k.Kringlers
 			want := []string{"Alice", "Bob"}
 			if !slices.Equal(got, want) {
 				t.Errorf("kringlers = %q, want %q", got, want)
 			}
 		})
+	}
+}
+
+func TestNewFromFileMissingFile(t *testing.T) {
+	k, err := NewFromFile(filepath.Join(t.TempDir(), "missing.txt"))
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("err = %v, want an error wrapping fs.ErrNotExist", err)
+	}
+	if k != nil {
+		t.Errorf("expected a nil Kringler on error, got %+v", k)
+	}
+}
+
+func TestReadKringlersFromFileMissingFileKeepsList(t *testing.T) {
+	k := NewFromList([]string{"Alice"})
+	got, err := k.ReadKringlersFromFile(filepath.Join(t.TempDir(), "missing.txt"))
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("err = %v, want an error wrapping fs.ErrNotExist", err)
+	}
+	if got != nil {
+		t.Errorf("expected nil kringlers on error, got %q", got)
+	}
+	if want := []string{"Alice"}; !slices.Equal(k.Kringlers, want) {
+		t.Errorf("kringlers = %q, want %q", k.Kringlers, want)
 	}
 }
