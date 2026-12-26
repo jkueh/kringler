@@ -5,16 +5,18 @@ import (
 	"testing"
 )
 
-var KringlersList = []string{
-	"Dasher",
-	"Dancer",
-	"Prancer",
-	"Vixen",
-	"Comet",
-	"Cupid",
-	"Donner",
-	"Blitzen",
-	"Rudolph",
+func reindeer() []string {
+	return []string{
+		"Dasher",
+		"Dancer",
+		"Prancer",
+		"Vixen",
+		"Comet",
+		"Cupid",
+		"Donner",
+		"Blitzen",
+		"Rudolph",
+	}
 }
 
 // newTestList returns a fresh list of kringlers, so tests don't share (and mutate) the same backing array.
