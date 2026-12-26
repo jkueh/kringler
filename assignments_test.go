@@ -5,46 +5,58 @@ import (
 	"testing"
 )
 
-// Ensure that givers appear once and only once
-func TestUniqueGivers(t *testing.T) {
-	assignments := NewFromList(KringlersList).CreateLinearAssignments()
-	for index, assignment := range assignments {
-		for innerIndex, innerAssignment := range assignments {
-			if index == innerIndex { // Skip comparing to self
-				continue
-			}
-			if assignment.Giver == innerAssignment.Giver {
-				t.Error("Giver appears more than once:", assignment.Giver)
-			}
-		}
-		t.Log(assignment.Giver, "\t->\t", assignment.Receiver)
+func assertValidAssignments(t *testing.T, names []string, got []KringlerAssignment) {
+	t.Helper()
+	if len(got) != len(names) {
+		t.Fatalf("got %d assignments, want %d", len(got), len(names))
 	}
-}
-
-// Ensure that receivers appear once and only once
-func TestUniqueReceivers(t *testing.T) {
-	assignments := NewFromList(KringlersList).CreateLinearAssignments()
-	for index, assignment := range assignments {
-		for innerIndex, innerAssignment := range assignments {
-			if index == innerIndex { // Skip comparing to self
-				continue
-			}
-			if assignment.Receiver == innerAssignment.Receiver {
-				t.Error("Receiver appears more than once:", assignment.Receiver)
-			}
-		}
-		t.Log(assignment.Giver, "\t->\t", assignment.Receiver)
-	}
-}
-
-// Ensure that no one gets themselves as their Kris Kringle™
-func TestDifferentReceiver(t *testing.T) {
-	assignments := NewFromList(KringlersList).CreateLinearAssignments()
-	for _, assignment := range assignments {
+	givers := make(map[string]int, len(names))
+	receivers := make(map[string]int, len(names))
+	for _, assignment := range got {
 		if assignment.Giver == assignment.Receiver {
-			t.Error("Giver is also a receiver:", assignment.Giver)
+			t.Errorf("%q is assigned to themselves", assignment.Giver)
 		}
-		t.Log(assignment.Giver, "\t->\t", assignment.Receiver)
+		givers[assignment.Giver]++
+		receivers[assignment.Receiver]++
+	}
+	for _, name := range names {
+		if givers[name] != 1 {
+			t.Errorf("%q gives %d times, want 1", name, givers[name])
+		}
+		if receivers[name] != 1 {
+			t.Errorf("%q receives %d times, want 1", name, receivers[name])
+		}
+	}
+}
+
+func TestCreateLinearAssignments(t *testing.T) {
+	cases := []struct {
+		name  string
+		names []string
+	}{
+		{"two", []string{"A", "B"}},
+		{"three", []string{"A", "B", "C"}},
+		{"nine", reindeer()},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			k := NewFromList(tc.names)
+			assertValidAssignments(t, tc.names, k.CreateLinearAssignments())
+			for range 100 {
+				k.ShuffleKringlers()
+				got := k.CreateLinearAssignments()
+				assertValidAssignments(t, tc.names, got)
+				for i, assignment := range got {
+					want := KringlerAssignment{
+						Giver:    k.Kringlers[i],
+						Receiver: k.Kringlers[(i+1)%len(k.Kringlers)],
+					}
+					if assignment != want {
+						t.Fatalf("assignment %d = %v, want %v for order %v", i, assignment, want, k.Kringlers)
+					}
+				}
+			}
+		})
 	}
 }
 
@@ -54,6 +66,7 @@ func TestCreateLinearAssignmentsReplacesPrevious(t *testing.T) {
 	k := NewFromList([]string{"A", "B", "C"})
 
 	first := k.CreateLinearAssignments()
+	assertValidAssignments(t, k.Kringlers, first)
 	expectedFirst := []KringlerAssignment{{Giver: "A", Receiver: "B"}, {Giver: "B", Receiver: "C"}, {Giver: "C", Receiver: "A"}}
 	if !reflect.DeepEqual(first, expectedFirst) {
 		t.Errorf("first call: got %v, want %v", first, expectedFirst)
@@ -61,6 +74,7 @@ func TestCreateLinearAssignmentsReplacesPrevious(t *testing.T) {
 
 	k.Kringlers = []string{"C", "B", "A"}
 	second := k.CreateLinearAssignments()
+	assertValidAssignments(t, k.Kringlers, second)
 	expectedSecond := []KringlerAssignment{{Giver: "C", Receiver: "B"}, {Giver: "B", Receiver: "A"}, {Giver: "A", Receiver: "C"}}
 	if !reflect.DeepEqual(second, expectedSecond) {
 		t.Errorf("second call: got %v, want %v", second, expectedSecond)
